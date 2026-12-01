@@ -1,9 +1,8 @@
 # Function documentation
 
-This file describes the runnable **offline reference module** in `src/valuation.py`.
-The group may also have separate live ingestion files (`demo.py`, `model_utils.py`,
-`train_model.py`); document their actual functions and signatures after uploading
-those original files to the public repository.
+This file describes the functions in `src/valuation.py`, the offline module that
+trains and runs the price model. Every function also has a full numpydoc docstring
+(Parameters, Returns, Raises, Examples); run `help(function_name)` to read it.
 
 ## `prepare_features(df)`
 
@@ -63,10 +62,11 @@ For a complete executable script, see [`bin/quickstart.py`](../bin/quickstart.py
 
 ## Broader RentCast/AWS architecture
 
-The **group's live pipeline** uses RentCast REST requests, S3 storage, numeric
-feature preparation, Random Forest fitting, and optional SHAP explanations.
-Its implementation and parameter names should be documented from the group's
-actual source, not assumed to be identical to the offline example above.
+The group's live pipeline requests Charlotte listings from the RentCast API,
+stores the raw responses in Amazon S3, prepares the same five numeric features,
+fits the Random Forest, and optionally uses SHAP to explain predictions. API keys
+and AWS settings are read from a local `.env` file (see `.env.example`), which is
+never committed.
 
 Possible evaluation safeguards: time-aware data splits, checks for duplicate
 listings, comparison of neighborhood-level error, and inspection of missing

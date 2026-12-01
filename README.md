@@ -25,11 +25,11 @@ This Python project estimates residential property sale prices using housing att
 
 ## Installation
 
-1. Clone your **public** GitHub repository and navigate into it:
+1. Clone the repository and move into the `github_files` folder (all code and requirements files live there):
 
    ```bash
    git clone https://github.com/SeanM1212/Charlotte-House-Price-Prediction.git
-   cd YOUR-REPOSITORY
+   cd Charlotte-House-Price-Prediction/github_files
    ```
 
 2. Create and activate a virtual environment:
@@ -52,10 +52,9 @@ This Python project estimates residential property sale prices using housing att
 
 ## Get started: train a small demo
 
-All code lives in the `github_files/` folder. Run the offline example from there:
+Run the offline example from the `github_files/` folder:
 
 ```bash
-cd github_files
 python bin/quickstart.py                      # synthetic sample data
 python bin/quickstart.py path/to/listings.csv # your own data, e.g. Charlotte listings from RentCast
 python -m unittest discover -s tests          # run the unit tests
@@ -74,7 +73,7 @@ It runs without RentCast or AWS credentials. On the synthetic sample the numbers
 
 ## Live data workflow (team project)
 
-For the RentCast/AWS version, create a local `.env` using `.env.example` as a guide. Provide a RentCast API key and the AWS S3 bucket configuration used by your group. Never commit `.env`, cloud credentials, or API keys.
+For the RentCast/AWS version, copy `github_files/.env.example` to `github_files/.env` and fill in your own values. Provide a RentCast API key and the AWS S3 bucket configuration used by your group. Never commit `.env`, cloud credentials, or API keys.
 
 The live workflow is:
 
@@ -93,6 +92,7 @@ The live workflow is:
 ├── README.md
 └── github_files/
     ├── LICENSE
+    ├── .env.example
     ├── requirements.txt
     ├── requirements-live.txt
     ├── src/
@@ -127,8 +127,8 @@ Property listings may be incomplete or unrepresentative, especially across neigh
 
 ## Questions and support
 
-Contact **Sean McDevitt** through DTSC 3602 course/group communications, or open an issue in the team's public GitHub repository. 
+Contact **Sean McDevitt** through DTSC 3601 course/group communications, or open an issue in the team's public GitHub repository. 
 
 ## License
 
-See the [LICENSE](github_files/LICENSE) file. The included MIT text is a **draft**; 
+This project is licensed under the MIT License. See the [LICENSE](github_files/LICENSE) file for the full text.
