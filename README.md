@@ -71,19 +71,33 @@ The script:
 
 It runs without RentCast or AWS credentials. On the synthetic sample the numbers are illustrative only.
 
-## Live data workflow (team project)
+## Live data workflow (RentCast + AWS S3)
 
-For the RentCast/AWS version, copy `github_files/.env.example` to `github_files/.env` and fill in your own values. Provide a RentCast API key and the AWS S3 bucket configuration used by your group. Never commit `.env`, cloud credentials, or API keys.
+The live pipeline trains on real Charlotte listings. It needs `requirements-live.txt`, a RentCast API key, and an S3 bucket.
 
-The live workflow is:
+1. Copy `github_files/.env.example` to `github_files/.env` and fill in your own values. Never commit `.env`, cloud credentials, or API keys (`.gitignore` already excludes `.env`).
+2. Train on fresh data:
 
-1. Request recent residential listings through the RentCast API.
-2. Write the raw response to Amazon S3 and read it back.
-3. Extract the five property features and available sale prices.
-4. Train or load the Random Forest regression model.
-5. Predict values for selected listings and optionally use SHAP to inspect feature contributions.
+   ```bash
+   python bin/train_model.py                    # download up to 500 listings (1 API request), save raw JSON to S3, train
+   python bin/train_model.py --from-s3 latest   # retrain on the newest saved download (no API request)
+   ```
 
+3. Predict and explain:
 
+   ```bash
+   python bin/demo.py --n 5 --shap              # compare predictions to asking prices, with SHAP explanations
+   ```
+
+What happens under the hood (`src/model_utils.py`):
+
+1. `fetch_listings` requests active single-family sale listings for `city=Charlotte`, `state=NC` from the RentCast API, 500 per page.
+2. `save_raw_to_s3` writes the untouched response to `s3://<bucket>/raw/rentcast/NC/charlotte/<timestamp>.json`, and `load_raw_from_s3` reads it back, so every model can be traced to the exact file it learned from.
+3. `listings_to_frame` keeps the five features and `price`, and drops duplicate listings.
+4. `train_and_evaluate` trains and scores the model; `save_model` records the S3 file as the data source.
+5. `explain_with_shap` shows how much each feature raised or lowered each prediction.
+
+Note: RentCast sale listings carry the **asking** price, so the live model predicts list prices rather than final sale prices.
 
 ## Repository structure
 
@@ -97,15 +111,19 @@ The live workflow is:
     ├── requirements-live.txt
     ├── src/
     │   ├── __init__.py
-    │   └── valuation.py
+    │   ├── valuation.py       # model: validation, tuning, prediction, saving
+    │   └── model_utils.py     # live data: RentCast, S3, SHAP
     ├── bin/
-    │   └── quickstart.py
+    │   ├── quickstart.py      # offline demo on sample data
+    │   ├── train_model.py     # train on live RentCast data
+    │   └── demo.py            # predict + explain live listings
     ├── data/
     │   └── sample_listings.csv
     ├── docs/
     │   └── FUNCTIONS.md
     └── tests/
-        └── test_valuation.py
+        ├── test_valuation.py
+        └── test_model_utils.py
 ```
 
 
@@ -118,6 +136,7 @@ The live workflow is:
 - `train_model(df, random_state=42)` — backward-compatible wrapper returning `(tuned_model, holdout_MAE)`.
 - `predict_listing(model, listing)` — generate a price estimate for a supplied listing.
 - `save_model(model, path, report=None, data_source=...)` / `load_model_bundle(path)` / `load_model(path)` — save the model with its metrics and metadata, and reload it.
+- `load_config()` / `fetch_listings(api_key, ...)` / `save_raw_to_s3(...)` / `load_raw_from_s3(...)` / `latest_raw_key(...)` / `listings_to_frame(listings)` / `explain_with_shap(model, df)` — the live RentCast, S3, and SHAP steps in `src/model_utils.py`.
 
 Read [function documentation](github_files/docs/FUNCTIONS.md) for inputs, outputs, examples, and limitations. Example executable code is in [`github_files/bin/quickstart.py`](github_files/bin/quickstart.py).
 

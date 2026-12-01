@@ -60,13 +60,18 @@ save_model(model, "artifacts/valuation_model.joblib", report=report, data_source
 
 For a complete executable script, see [`bin/quickstart.py`](../bin/quickstart.py).
 
-## Broader RentCast/AWS architecture
+## Live data functions (`src/model_utils.py`)
 
-The group's live pipeline requests Charlotte listings from the RentCast API,
-stores the raw responses in Amazon S3, prepares the same five numeric features,
-fits the Random Forest, and optionally uses SHAP to explain predictions. API keys
-and AWS settings are read from a local `.env` file (see `.env.example`), which is
-never committed.
+Used by `bin/train_model.py` and `bin/demo.py`. They need `requirements-live.txt` and a `.env` file (see `.env.example`).
+
+- `load_config(env_file=".env")`: reads `RENTCAST_API_KEY`, `S3_BUCKET_NAME`, `AWS_DEFAULT_REGION` and `S3_PREFIX`. Raises `ValueError` naming any missing variable, never printing values. AWS credentials are read by boto3 directly.
+- `fetch_listings(api_key, city="Charlotte", state="NC", max_listings=500, property_type="Single Family")`: calls `GET https://api.rentcast.io/v1/listings/sale` with the `X-Api-Key` header, paging 500 at a time with `limit`/`offset` until it has `max_listings` or results run out. Raises `RuntimeError` on an error status.
+- `make_raw_key(prefix, city, state)`: builds a timestamped key such as `raw/rentcast/NC/charlotte/2026-11-30T224500Z.json`.
+- `save_raw_to_s3(listings, bucket, key)` / `load_raw_from_s3(bucket, key)` / `latest_raw_key(bucket, prefix)`: store, read back, and find the newest raw JSON file.
+- `listings_to_frame(listings)`: keeps `id`, `formattedAddress`, the five features and `price`; missing fields become NaN; duplicate ids are dropped.
+- `explain_with_shap(model, df)`: runs SHAP's `TreeExplainer` on the forest (after the pipeline's imputer) and returns each feature's dollar contribution per house plus the base value. SHAP explains model outputs but does not establish fairness.
+
+RentCast sale listings carry asking prices, so the live model predicts list prices, not final sale prices.
 
 Possible evaluation safeguards: time-aware data splits, checks for duplicate
 listings, comparison of neighborhood-level error, and inspection of missing
